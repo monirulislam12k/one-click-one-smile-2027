@@ -128,9 +128,13 @@ function route(){
  if(sender||recipient||msg)showGreeting({sender:sender||'A friend',recipient,kind:k,msg:msg||templates[k]});else resetForm();
 }
 async function copyText(text){
- try{await navigator.clipboard.writeText(text);return true}catch(e){prompt('Copy this:',text);return false}
+ try{await navigator.clipboard.writeText(text);return true}catch(e){}
+ const t=document.createElement('textarea');t.value=text;t.readOnly=true;t.style.cssText='position:fixed;top:0;opacity:0;font-size:16px';
+ document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,text.length);
+ let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+ t.remove();return ok;
 }
-function flash(btn,text){const old=btn.textContent;btn.textContent=text;clearTimeout(label);label=setTimeout(()=>btn.textContent=old,1600);}
+function flash(btn,text){btn.dataset.old??=btn.textContent;btn.textContent=text;clearTimeout(label);label=setTimeout(()=>btn.textContent=btn.dataset.old,1600);}
 
 /* Fireworks: one canvas, a different behaviour per category */
 const cv=$('fx'),cx=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -175,11 +179,11 @@ document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setKind(b.dataset
 $('create').onclick=create;$('reset').onclick=$('createOwn').onclick=$('home').onclick=goHome;
 $('envelope').onclick=openEnvelope;$('envelope').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnvelope()}};
 $('replay').onclick=()=>showGreeting(current);
-$('copy').onclick=async()=>{const d=current;if(await copyText(`Happy New Year 2027!${d.recipient?`\nFor: ${d.recipient}`:''}\n\n${d.msg}\n\nWith warm wishes, ${d.sender}`))flash($('copy'),'Copied!')};
+$('copy').onclick=async()=>{const d=current;if(await copyText(`Happy New Year 2027!${d.recipient?`\nFor: ${d.recipient}`:''}\n\n${d.msg}\n\nWith warm wishes, ${d.sender}`))flash($('copy'),'Copied!');else flash($('copy'),'Copy failed, try again')};
 $('share').onclick=async()=>{
  const url=makeUrl(current.sender,current.recipient,current.kind,current.msg);
  if(navigator.share){try{await navigator.share({title:document.title,text:'A little New Year surprise for you ✨',url});return}catch(e){if(e.name==='AbortError')return}}
- if(await copyText(url))flash($('share'),'Link copied!');
+ flash($('share'),await copyText(url)?'Link copied!':'Copy failed, try again');
 };
 addEventListener('popstate',route);addEventListener('resize',size);
 document.addEventListener('visibilitychange',run);calm.addEventListener?.('change',run);
