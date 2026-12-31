@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1030">
 <title>One Click, One Smile — New Year 2027</title>
+<meta name="description" content="A little New Year surprise is waiting for you. Open it and share a smile.">
+<meta property="og:type" content="website"><meta property="og:title" content="One Click, One Smile — New Year 2027">
+<meta property="og:description" content="A little New Year surprise is waiting for you. Open it and share a smile."><meta name="referrer" content="strict-origin">
 <style>
 body{--a:#3ee8ff;--b:#8b5cff;--bg:#0a1030;--mid:#2a1a78;--ink:#f4f6ff;--f:ui-rounded,"SF Pro Rounded","Trebuchet MS",sans-serif;--r:22px;margin:0;min-height:100vh;color:var(--ink);background:var(--bg);font-family:var(--f);transition:background-color .8s}
 body[data-kind=family]{--a:#f6d58e;--b:#f08a2c;--bg:#1d0f07;--mid:#5a2d0c;--ink:#fff3dc;--f:Georgia,"Times New Roman",serif;--r:12px}
@@ -41,6 +44,7 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 [data-kind=family] #card{border:6px double var(--a);border-radius:180px 180px 12px 12px;padding-top:60px;transform:none}
 [data-kind=special] #card{border:1px solid var(--a);box-shadow:inset 0 0 0 8px #0008,inset 0 0 0 9px #eab4a255,0 0 60px #b3122f66;transform:none;font-style:italic;padding:56px 24px}
 .message{font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere}#toLine,#fromLine{color:var(--a);font-size:20px;overflow-wrap:anywhere}
+.note,#stats{font-size:13px;opacity:.75;text-align:center}button:disabled{opacity:.6;cursor:wait;transform:none}#formStatus{text-align:center;min-height:1.6em;margin:10px 0 0}.spin{width:48px;height:48px;margin:60px auto;border:4px solid #fff3;border-top-color:var(--a);border-radius:50%;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
 #intro{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:#07071a;color:#fff;font-size:28px;animation:bye .6s 1.3s forwards}
 #intro b{display:block;font-size:64px;animation:float 1.3s infinite}@keyframes bye{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#intro,canvas{display:none}}
@@ -49,8 +53,8 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 <div id="intro" aria-hidden="true"><b>✨</b>One Click, One Smile<br>2027</div>
 <div class="glow"></div><canvas id="fx" aria-hidden="true"></canvas>
 <main>
-<button id="home">⌂ Home</button>
-<h1>One Click,<br>One Smile.</h1>
+<header><button id="home">⌂ Home</button>
+<h1>One Click,<br>One Smile.</h1></header>
 
 <section id="formArea" class="panel">
 <p>Who is this New Year greeting for?</p>
@@ -63,8 +67,12 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 <label for="recipient">Their name</label><input id="recipient" maxlength="36">
 <label for="messageInput">Your message</label><textarea id="messageInput" maxlength="300" rows="4"></textarea>
 <div class="actions"><button class="primary" id="create">Create your surprise</button><button id="reset">Start again</button></div>
+<p id="formStatus" role="status"></p>
+<p class="note">Private by link, not end-to-end encrypted: anyone who has your link can read the greeting, and it is stored on our server.</p>
 </section>
 
+<section id="loading" role="status" hidden><div class="spin"></div><p>Fetching your surprise…</p></section>
+<section id="error" class="panel" role="alert" hidden><h2 id="errorTitle"></h2><p id="errorText"></p><div class="actions"><button id="retry">Try again</button><button class="primary" id="newOne">Create a new greeting</button></div></section>
 <section id="envelopeStage" hidden>
 <h2 id="stageTitle"></h2>
 <div id="envelope" role="button" tabindex="0" aria-label="Open your New Year greeting"><i class="back"></i><i class="letter"></i><i class="front"></i><i class="flap"></i><span id="seal"></span></div>
@@ -73,8 +81,9 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 
 <section id="preview" hidden aria-live="polite">
 <div id="card"><p id="toLine"></p><h2 id="headline"></h2><p class="message" id="messageOut"></p><p id="fromLine"></p></div>
-<div class="actions"><button class="primary" id="share">Share this greeting</button><button class="primary" id="createOwn">Create your own surprise</button><button id="copy">Copy message</button><button id="replay">Open again</button></div>
+<div class="actions"><button class="primary" id="share">Share this greeting</button><button class="primary" id="createOwn">Create your own surprise</button><button id="copyLink">Copy link</button><button id="copy">Copy message</button><button id="replay">Open again</button></div>
 </section>
+<p id="stats" hidden></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -88,7 +97,9 @@ const themes={
  family:{seal:'🏡',title:'A warm wish from home',head:'Happy New Year',sign:'With love and gratitude,',colors:['#ffe3a3','#f6c35e','#f08a2c','#fff6de']},
  special:{seal:'❤️',title:'Someone is thinking of you',head:'Happy New Year, my dear',sign:'Always yours,',colors:['#ff3355','#b3122f','#eab4a2','#ffd9d0']}
 };
-let kind='friend',current=null,timer,label;
+const API='https://one-click-one-smile-api.monirulislampayel.workers.dev';
+const ID=/^[A-Za-z0-9_-]{6,64}$/;
+let seq=0,busy=false,kind='friend',current=null,timer,label;
 const valid=k=>Object.hasOwn(templates,k)?k:'friend';
 const clip=(s,n)=>(s||'').trim().slice(0,n);
 
@@ -100,8 +111,8 @@ function setKind(k){
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim();
  parts=[];
 }
-function makeUrl(sender,recipient,k,msg){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('from',sender);u.searchParams.set('to',recipient);u.searchParams.set('kind',k);u.searchParams.set('msg',msg);return u.toString();}
-function view(id){clearTimeout(timer);['formArea','envelopeStage','preview'].forEach(v=>{const el=$(v);el.hidden=v!==id;el.classList.toggle('in',v===id)});scrollTo(0,0)}
+function makeUrl(id){const u=new URL(location.pathname,location.origin);u.searchParams.set('g',id);return u.href}
+function view(id){clearTimeout(timer);['formArea','loading','error','envelopeStage','preview'].forEach(v=>{const el=$(v);el.hidden=v!==id;el.classList.toggle('in',v===id)});scrollTo(0,0)}
 
 function showGreeting(d){
  current=d;setKind(d.kind);const t=themes[kind];
@@ -113,19 +124,71 @@ function showGreeting(d){
 function openEnvelope(){
  if($('envelope').classList.contains('open'))return;
  $('envelope').classList.add('open');$('openHint').textContent='Your greeting is on its way…';
- timer=setTimeout(()=>{view('preview');celebrate()},1500);
+ timer=setTimeout(()=>{view('preview');celebrate()},calm.matches?0:1500);
 }
-function create(){
- const d={sender:clip($('sender').value,36)||'A friend',recipient:clip($('recipient').value,36),kind,msg:clip($('messageInput').value,300)||templates[kind]};
- history.pushState({},'',makeUrl(d.sender,d.recipient,d.kind,d.msg));showGreeting(d);
+async function api(path,options={}){
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+ try{
+  const res=await fetch(API+path,{...options,signal:c.signal,credentials:'omit',cache:'no-store'});
+  if(!res.ok)throw Object.assign(new Error('http'),{status:res.status});
+  const body=await res.json();
+  if(!body||typeof body!=='object'||body.success===false)throw new Error('bad response');
+  return body;
+ }finally{clearTimeout(t)}
 }
-function resetForm(){
- current=null;$('sender').value=$('recipient').value=$('messageInput').value='';setKind('friend');view('formArea');
+const unwrap=b=>b.greeting||b.data||b;
+const text=v=>typeof v==='string'?v.trim():'';
+function parseGreeting(body){
+ const g=unwrap(body),d={sender:text(g.sender_name??g.sender),recipient:text(g.recipient_name??g.recipient),kind:g.category,msg:text(g.message)};
+ if(!d.sender||!d.recipient||!d.msg||!Object.hasOwn(templates,d.kind))throw new Error('bad response');
+ return d;
 }
-function goHome(){history.pushState({},'',location.pathname);resetForm()}
-function route(){
- const q=new URLSearchParams(location.search),sender=clip(q.get('from'),36),recipient=clip(q.get('to'),36),msg=clip(q.get('msg'),300),k=valid(q.get('kind'));
- if(sender||recipient||msg)showGreeting({sender:sender||'A friend',recipient,kind:k,msg:msg||templates[k]});else resetForm();
+function setBusy(on){busy=on;$('create').disabled=on;$('create').textContent=on?'Saving your surprise…':'Create your surprise'}
+const status=m=>$('formStatus').textContent=m;
+async function create(){
+ if(busy)return;
+ const sender=clip($('sender').value,36),recipient=clip($('recipient').value,36),msg=clip($('messageInput').value,300);
+ if(!sender||!recipient||!msg){status('Please fill in both names and a message.');$(!sender?'sender':!recipient?'recipient':'messageInput').focus();return}
+ const d={sender,recipient,kind,msg},mine=++seq;setBusy(true);status('');
+ try{
+  const body=await api('/api/greetings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sender,recipient,category:d.kind,message:msg})});
+  const id=String(unwrap(body).id??body.id??'');
+  if(!ID.test(id))throw new Error('bad response');
+  if(mine!==seq)return;
+  d.id=id;history.pushState({},'',makeUrl(id));showGreeting(d);
+ }catch(e){
+  if(mine===seq)status(e.status===429?'Too many tries. Please wait a minute and try again.':'We could not save your greeting. Check your connection and try again.');
+ }finally{setBusy(false)}
+}
+function resetForm(){current=null;$('sender').value=$('recipient').value=$('messageInput').value='';status('');setKind('friend');view('formArea')}
+function goHome(){seq++;history.pushState({},'',location.pathname);resetForm()}
+function fail(title,msg,canRetry){$('errorTitle').textContent=title;$('errorText').textContent=msg;$('retry').hidden=!canRetry;view('error')}
+async function route(){
+ const mine=++seq,q=new URLSearchParams(location.search),id=q.get('g');
+ current=null;
+ if(['from','to','msg'].some(k=>q.has(k))){history.replaceState({},'',location.pathname);return fail('This old link has expired','Please ask the sender for a new one.')}
+ if(id===null)return resetForm();
+ if(!ID.test(id))return fail('This link looks incomplete','Ask the sender to share it again.');
+ view('loading');
+ try{
+  const d=parseGreeting(await api('/api/greetings/'+id));
+  if(mine!==seq)return;
+  d.id=id;showGreeting(d);
+ }catch(e){
+  if(mine!==seq)return;
+  if(e.status===404)fail('We could not find this greeting','The link may be wrong, or the greeting is no longer available.');
+  else fail('The surprise did not arrive','Please check your connection and try again.',true);
+ }
+}
+function track(){
+ api('/api/track',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({page:'/one-click-one-smile-2027/'})}).catch(()=>{});
+}
+async function stats(){
+ try{
+  const b=await api('/api/stats'),s=b.stats||b.data||b,parts=[];
+  [['Greetings created',s.total_greetings??s.totalGreetings],['Views',s.total_views??s.totalViews]].forEach(([n,v])=>{if(Number.isFinite(v))parts.push(`${n}: ${v.toLocaleString('en')}`)});
+  if(parts.length){$('stats').textContent=parts.join(', ');$('stats').hidden=false}
+ }catch(e){}
 }
 async function copyText(text){
  try{await navigator.clipboard.writeText(text);return true}catch(e){}
@@ -176,17 +239,21 @@ function loop(t){
 function run(){cancelAnimationFrame(raf);parts=[];cx.clearRect(0,0,innerWidth,innerHeight);last=performance.now();if(!calm.matches&&!document.hidden)raf=requestAnimationFrame(loop)}
 
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>setKind(b.dataset.k));
-$('create').onclick=create;$('reset').onclick=$('createOwn').onclick=$('home').onclick=goHome;
+$('reset').onclick=$('createOwn').onclick=$('home').onclick=goHome;
 $('envelope').onclick=openEnvelope;$('envelope').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnvelope()}};
 $('replay').onclick=()=>showGreeting(current);
 $('copy').onclick=async()=>{const d=current;if(await copyText(`Happy New Year 2027!${d.recipient?`\nFor: ${d.recipient}`:''}\n\n${d.msg}\n\nWith warm wishes, ${d.sender}`))flash($('copy'),'Copied!');else flash($('copy'),'Copy failed, try again')};
+const link=()=>makeUrl(current.id);
+async function copyLink(btn){flash(btn,await copyText(link())?'Link copied!':'Copy failed, use the address bar')}
+$('copyLink').onclick=()=>copyLink($('copyLink'));
 $('share').onclick=async()=>{
- const url=makeUrl(current.sender,current.recipient,current.kind,current.msg);
- if(navigator.share){try{await navigator.share({title:document.title,text:'A little New Year surprise for you ✨',url});return}catch(e){if(e.name==='AbortError')return}}
- flash($('share'),await copyText(url)?'Link copied!':'Copy failed, try again');
+ const url=link();
+ if(navigator.share){try{await navigator.share({title:'One Click, One Smile — New Year 2027',text:'A little New Year surprise for you ✨',url});return}catch(e){if(e.name==='AbortError')return}}
+ copyLink($('share'));
 };
+$('create').onclick=create;$('newOne').onclick=goHome;$('retry').onclick=route;
 addEventListener('popstate',route);addEventListener('resize',size);
 document.addEventListener('visibilitychange',run);calm.addEventListener?.('change',run);
-size();route();run();
+size();route();run();track();stats();
 </script>
 </body></html>
