@@ -48,6 +48,7 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 #intro{position:fixed;inset:0;z-index:9;display:grid;place-content:center;text-align:center;background:#07071a;color:#fff;font-size:28px;animation:bye .6s 1.3s forwards}
 #intro b{display:block;font-size:64px;animation:float 1.3s infinite}@keyframes bye{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#intro,canvas{display:none}}
+.privacy{display:flex;gap:12px;align-items:flex-start;margin-top:18px;padding:14px 16px;background:linear-gradient(135deg,#050304,#24070c);border:1px solid #e8bd6266;border-left:3px solid #a51f26;border-radius:12px;color:#f3e6cf;font-size:14px}.privacy span{font-size:18px;line-height:1.4}.privacy p{margin:0;min-width:0;line-height:1.55}.privacy strong{color:#e8bd62}
 </style></head>
 <body data-kind="friend">
 <div id="intro" aria-hidden="true"><b>✨</b>One Click, One Smile<br>2027</div>
@@ -68,7 +69,7 @@ input:focus,textarea:focus{border-color:var(--a);outline:none}
 <label for="messageInput">Your message</label><textarea id="messageInput" maxlength="300" rows="4"></textarea>
 <div class="actions"><button class="primary" id="create">Create your surprise</button><button id="reset">Start again</button></div>
 <p id="formStatus" role="status"></p>
-<p class="note">Private by link, not end-to-end encrypted: anyone who has your link can read the greeting, and it is stored on our server.</p>
+<div class="privacy"><span aria-hidden="true">🔒</span><p><strong>Your greeting is private.</strong><br>Only people with your unique link can view your greeting. Please avoid sharing your link publicly.</p></div>
 </section>
 
 <section id="loading" role="status" hidden><div class="spin"></div><p>Fetching your surprise…</p></section>
