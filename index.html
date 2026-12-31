@@ -47,7 +47,7 @@ button{border:0;border-radius:999px;padding:14px 20px;font:700 11px Arial;letter
 <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Open your New Year greeting"><div class="env-body"></div><div class="flap"></div><div class="env-seal">✦</div></div><div class="open-hint" id="openHint">Tap the envelope to open</div></section>
 <section class="preview" id="preview" aria-live="polite"><div class="kicker" id="previewKicker">A new chapter begins</div><h2 id="headline">Happy New <em>Year</em></h2>
 <div class="to" id="toLine"></div><p class="message" id="messageOut"></p><div class="from" id="fromLine"></div><div class="seal">✦</div>
-<div class="actions" style="justify-content:center;margin-top:25px"><button class="primary" id="share">Share the smile</button><button class="secondary" id="copy">Copy message</button></div></section>
+<div class="actions" style="justify-content:center;margin-top:25px"><button class="primary" id="share">Share the smile</button><button class="secondary" id="copy">Copy message</button><button class="secondary" id="createOwn">Create your own surprise</button></div></section>
 </section><div class="footer">MADE TO SHARE A LITTLE HAPPINESS · HAPPY NEW YEAR 2027</div></main>
 <script>
 const $=id=>document.getElementById(id);
@@ -71,6 +71,7 @@ function create(){const sender=$('sender').value.trim()||'A friend',recipient=$(
 function openEnvelope(){if($('envelope').classList.contains('open'))return;$('envelope').classList.add('open');$('openHint').textContent='A little happiness is on its way…';setTimeout(()=>{$('envelopeStage').classList.remove('show');$('envelopeStage').classList.add('hidden');$('preview').classList.add('show');burst();$('preview').scrollIntoView({behavior:'smooth',block:'center'})},850)}
 $('kind').addEventListener('change',updateTemplate);updateTemplate();$('create').addEventListener('click',create);
 $('reset').addEventListener('click',()=>{history.replaceState({},'',location.pathname);$('sender').value='';$('recipient').value='';$('kind').value='friend';updateTemplate();$('preview').classList.remove('show');$('envelopeStage').classList.remove('show');$('envelopeStage').classList.add('hidden');$('formArea').classList.remove('hidden');$('envelope').classList.remove('open')});
+$('createOwn').addEventListener('click',()=>{$('reset').click();$('builder').scrollIntoView({behavior:'smooth',block:'start'});});
 $('envelope').addEventListener('click',openEnvelope);$('envelope').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEnvelope()}});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(currentText);$('copy').textContent='Copied!';setTimeout(()=>$('copy').textContent='Copy message',1500)}catch(e){alert('Copy is unavailable here. Please select and copy the message.')}});
 $('share').addEventListener('click',async()=>{const data={title:'One Click, One Smile — Happy New Year 2027',text:'A little New Year surprise for you ✨',url:shareUrl};if(navigator.share){try{await navigator.share(data)}catch(e){}}else{try{await navigator.clipboard.writeText(shareUrl);$('share').textContent='Link copied!';setTimeout(()=>$('share').textContent='Share the smile',1700)}catch(e){prompt('Copy your personal greeting link:',shareUrl)}}});
